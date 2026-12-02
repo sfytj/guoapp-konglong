@@ -8,7 +8,7 @@
 <br />
 检测状态：✔播放正常
 <br />
-<p style="font-weight:bold;">如有播放异常，请到  我的-->模块-->卸载，重新安装内置模块即可！</p>
+<p style="font-weight:bold; color:red">如有播放异常，请到  我的-->模块-->卸载，重新安装内置模块即可！</p>
 <br />
 
 仅提供 安卓/windows 平台成品包。自行下载。
