@@ -10,6 +10,7 @@
 <br />
 <br />
 ** 如有播放异常，请到  我的-->模块-->卸载 **
+<br />
 ** 重新安装-->选择手动输入下载地址：https://github.com/sfytj/hongguo/archive/refs/tags/v1.3.0.zip即可！**
 <br />
 <br />
