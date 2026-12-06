@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/logo.png" width="88" alt="小恐龙短剧">
+<img src="logo.png" width="88" alt="小恐龙短剧">
 
 # 小恐龙短剧
 
