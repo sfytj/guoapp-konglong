@@ -18,11 +18,11 @@
 ## 界面
 
 <p align="center">
-  <img src="assets/screenshots/pc-home.webp" width="880" alt="Windows 端首页">
+  <img src="pc-home.webp" width="880" alt="Windows 端首页">
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/pc-play.webp" width="880" alt="Windows 端播放页">
+  <img src="pc-play.webp" width="880" alt="Windows 端播放页">
 </p>
 
 <p align="center"><sub>Windows 端：发现页 / 播放页（左侧视频、右侧选集）</sub></p>
