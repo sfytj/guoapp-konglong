@@ -7,7 +7,7 @@
 安卓 / Windows 短剧客户端 · 直连红果 v5 接口
 
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-2F8C64?style=flat-square)
-![Version](https://img.shields.io/badge/version-2.0.8-2F8C64?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.0.1-2F8C64?style=flat-square)
 
 </div>
 
