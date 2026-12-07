@@ -13,7 +13,7 @@
 
 本项目改编自 [Xanerix](https://github.com/Xanerix/guoapp) 的源码。
 
-> 无任何后门链接，包括自动检测更新均已去除。直链红果 v5 接口。
+> 无任何后门链接，包括自动检测更新均已去除。仅保留红果播放源链接更新，更新文件详见另一个项目：[红果播放源模块](https://github.com/sfytj/hongguo) 。直链红果 v5 接口。
 
 ---
 
