@@ -1,0 +1,45 @@
+name: Auto Update README Timestamp
+
+on:
+  schedule:
+    # 每 15 分钟执行一次（UTC 时间，不影响替换内容）
+    - cron: '*/15 * * * *'
+  workflow_dispatch: # 支持手动触发测试
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update README timestamp
+        run: |
+          # 获取北京时间（东八区）
+          NEW_TIME=$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')
+
+          # 替换 “检测时间：” 后面的时间
+          sed -i "s/- \*\*检测时间\*\*：.*/- **检测时间**：${NEW_TIME}/" README.MD
+
+          # 显示替换结果便于排查
+          grep "检测时间" README.MD
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # 只在 README 有变化时提交，避免空 commit 报错
+          if git diff --quiet README.MD; then
+            echo "README 无变化，跳过提交"
+            exit 0
+          fi
+
+          git add README.md
+          git commit -m "chore: update README detection time [skip ci]"
+          git push
