@@ -43,6 +43,10 @@ class ExplorePageState extends State<ExplorePage> {
   final _tabsKey = GlobalKey();
   final _refreshKey = GlobalKey<PullRefreshState>();
   final _pages = <String, _CategoryPageState>{};
+  late final _translationListenable = Listenable.merge([
+    contentTranslation.active,
+    contentTranslation.revision,
+  ]);
   PageController? _pager;
   String? _pagerSource;
   int? _pagerTarget;
@@ -209,10 +213,7 @@ class ExplorePageState extends State<ExplorePage> {
         FormFactor.television => televisionInset,
       };
       final tabs = ListenableBuilder(
-        listenable: Listenable.merge([
-          contentTranslation.active,
-          contentTranslation.revision,
-        ]),
+        listenable: _translationListenable,
         builder: (context, _) => Padding(
           padding: EdgeInsets.symmetric(
             horizontal: form == FormFactor.phone ? 0 : inset,
