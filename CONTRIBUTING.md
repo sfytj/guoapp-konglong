@@ -17,9 +17,9 @@
 
 ## 站源
 
-站源是运行时加载的 JS 模块，本仓库不含站源实现，只提供宿主与模块接口：
+站源是运行时加载的 JS 模块，本仓库提供宿主、模块接口与内置的红果模块（`native/core/bundled/hongguo`，经 `go:embed` 打进二进制）：
 
-- 官方包内置红果模块，其代码在独立仓库，编译时由 `scripts/build_native.py --bundle` 放进 `native/core/bundled/` 并 `go:embed` 进二进制；该目录除 `.gitkeep` 外不入库。
-- 内置模块支持从 GitHub 检查热更新（Ed25519 签名 + SHA-256 校验，版本只升不降，失败回落内置），细节见 DEVELOPMENT.md 的[站源模块](DEVELOPMENT.md#站源模块)。
+- 修改内置模块直接改 `native/core/bundled/hongguo/`，用户端通过站源热更新获取新版本；发版前用 `scripts/publish_source.py` 签发更新包。
+- 调试其他模块时用 `scripts/build_native.py --bundle <模块目录>` 临时塞入；构建脚本会清空 `native/core/bundled/` 下不带 `.keep` 的目录。
 - 模块接口改动（新增 `host` 能力、调整清单字段）欢迎直接提 PR 到本仓库，并在 `CHANGELOG.md` 写明；不兼容的改动会升级 `api` 版本号。
 - 模块的使用与分发责任由其作者和使用者承担。

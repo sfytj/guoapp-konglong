@@ -1,0 +1,97 @@
+name: Build packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '构建目标'
+        type: choice
+        default: both
+        options:
+          - both
+          - android
+          - windows
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-pack-${{ inputs.target || 'both' }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    if: inputs.target != 'windows'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          check-latest: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Go core
+        run: python3 scripts/build_native.py --platform android --abi arm64-v8a --abi armeabi-v7a
+      - name: Fetch Dart dependencies
+        run: flutter pub get
+      - name: Build APKs
+        run: >-
+          flutter build apk --release --split-per-abi
+          --target-platform android-arm,android-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+
+  windows:
+    if: inputs.target != 'android'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          check-latest: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Ensure MinGW
+        shell: pwsh
+        run: |
+          $mingw = 'C:\ProgramData\chocolatey\lib\mingw\tools\install\mingw64\bin'
+          if (-not (Test-Path "$mingw\x86_64-w64-mingw32-gcc.exe")) {
+            choco install mingw -y --no-progress
+          }
+          "$mingw" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:PATH = "$mingw;$env:PATH"
+          & "$mingw\x86_64-w64-mingw32-gcc.exe" --version
+      - name: Build Go core
+        run: python scripts/build_native.py --platform windows
+      - name: Fetch Dart dependencies
+        run: flutter pub get
+      - name: Build Windows app
+        run: flutter build windows --release
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $release = 'build\windows\x64\runner\Release'
+          if (Test-Path "$release\userdata") { Remove-Item "$release\userdata" -Recurse -Force }
+          Compress-Archive -Path "$release\*" -DestinationPath 'guoapp-windows-x64.zip' -Force
+          Get-Item 'guoapp-windows-x64.zip' | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: guoapp-windows-x64.zip
+          if-no-files-found: error

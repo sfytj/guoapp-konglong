@@ -14,7 +14,7 @@ Flutter `3.47+`、Dart `3.12+`、Go `1.24.1+`、Python `3.10+`（脚本用 `pyth
 
 ## 调试运行
 
-本仓库不含站源实现。站源是运行时加载的 JS 模块，调试时把模块文件夹放进数据目录的 `modules/` 下（见[站源模块](#站源模块)）；仓库里的 `native/module_example/jsexample` 只返回假数据、不访问网络、不能播放，用来调试界面。
+本仓库自带内置红果模块（`native/core/bundled/hongguo`）。站源是运行时加载的 JS 模块，调试其他模块时把模块文件夹放进数据目录的 `modules/` 下（见[站源模块](#站源模块)）；仓库里的 `native/module_example/jsexample` 只返回假数据、不访问网络、不能播放，用来调试界面。
 
 Flutter 运行前必须先编译对应平台 / 架构的 Go 核心：
 
@@ -87,7 +87,7 @@ Flutter 界面 + Go 原生核心。站源请求、解析、签名、缓存、下
 
 - 位置：数据目录下的 `modules/<模块标识>/`，应用启动时加载。Windows 数据目录是 `%APPDATA%\<包名>`，便携版是程序旁的 `userdata`。
 - 文件：`manifest.json` 与 `main.js`，写法参照 `native/module_example/jsexample`。
-- 内置模块：`build_native.py` / `build_ios.py` 把 `--bundle <模块目录>`（可多次指定）或环境变量 `BUNDLED_MODULES`（逗号分隔）里的模块复制到 `native/core/bundled/`，由 Go 以 `go:embed` 打进核心；该目录除 `.gitkeep` 外不入库，每次出包前清空重建。启动时内置模块写入数据目录的 `modules/`，用户手动卸载过的不再自动装回（记在 `modules/.bundled-removed.json`）。
+- 内置模块：仓库自带红果模块 `native/core/bundled/hongguo`（`main.js` + `manifest.json`），Go 以 `go:embed` 打进核心。`build_native.py` / `build_ios.py` 可再用 `--bundle <模块目录>` 或环境变量 `BUNDLED_MODULES`（逗号分隔）补入其他模块：脚本会清空该目录下不带 `.keep` 的子目录再复制。启动时内置模块写入数据目录的 `modules/`，用户手动卸载过的不再自动装回（记在 `modules/.bundled-removed.json`）。
 - 站源热更新：`native/core/source_update_config.go` 里固定了公钥与镜像顺序（`gh-proxy.com` → `ghfast.top` → GitHub raw → jsDelivr，可用环境变量 `GUOAPP_SOURCE_UPDATE_SERVERS` 覆盖服务器、不可覆盖公钥）。客户端请求 `v1/modules/<id>/latest.json`，远端版本更高时下载 zip 并校验 SHA-256、Ed25519 签名与包内 `api` 槽位，通过后原子热替换并保留模块状态；版本只升不降，任一环节失败回落到内置副本。`scripts/publish_source.py` 负责打包含签名的更新包，`.github/workflows/publish-source.yml` 在源码仓库推送后自动发版，不要手改 `v1/latest.json`。
 - 清单：`id`（小写字母、数字、`_`、`-`，最长 32 字符，须与文件夹同名）、`name`、`version`、`description`、`runtime`（只支持 `js`）、`api`、`adult`（必填）、`hosts`（允许请求的静态域名，`*.example.com` 匹配子域名）、`dynamicHosts`（可选，需 `api: 2`：`mode` 为 `discovered` 或 `script`、`sources`、`max`、`httpsOnly`、`includeSubdomains`）、`capabilities`、`rankings`、`mediaAuthPaths`。其余可选字段：`allowEmptyCatalog`、`group`、`groupName`、`entryName`、`skipVipPrompt`、`aliases`、`hostSuffixes`、`baseUrl`、`noHostRotation`、`keepDetailEpisodes`、`continuousFeed`、`browserFingerprint`。
 - 入口：`main.js` 为 CommonJS，`module.exports` 导出 `categories(force)`、`catalogPage(page, category)`、`detail(sourceId)`、`resolveMedia(task)`，以及可选的 `validCategory(category)`。函数必须同步返回；需要登录时抛出带 `loginRequired = true` 的 `Error`。`categories` 可返回 `{ items, incomplete: true }`，`catalogPage` / `search` 返回 `{ items, hasMore, warning }`。

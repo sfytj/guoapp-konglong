@@ -15,5 +15,5 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 站源
 
-本体仅内置 `红果` 站源。站源是运行时加载的 JS 模块，代码不在本仓库：`native/core/bundled/hongguo/`（构建时由 `--bundle` 放入，不入库），经 `go:embed` 打进二进制，并按 `native/core/source_update_config.go` 里声明的镜像顺序从 GitHub 检查热更新。
+本体仅内置 `红果` 站源，模块源码在 `native/core/bundled/hongguo/`（`main.js` + `manifest.json`），经 `go:embed` 打进二进制，并按 `native/core/source_update_config.go` 里声明的镜像顺序从 GitHub 检查热更新。改了模块要让用户端拿到新版本，需要走 `scripts/publish_source.py` 签发更新包。
 
