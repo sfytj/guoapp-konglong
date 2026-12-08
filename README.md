@@ -24,6 +24,14 @@ Android / Windows 短剧客户端 · Flutter 界面 + Go 原生核心
 ## 界面
 
 <p align="center">
+  <img src="assets/screenshots/phone-home.webp" width="230" alt="手机端发现页">
+  <img src="assets/screenshots/phone-play.webp" width="230" alt="手机端播放页">
+  <img src="assets/screenshots/phone-mine.webp" width="230" alt="手机端我的">
+</p>
+
+<p align="center"><sub>手机端：发现 / 播放 / 我的</sub></p>
+
+<p align="center">
   <img src="assets/screenshots/pc-home.webp" width="880" alt="Windows 端首页">
 </p>
 
