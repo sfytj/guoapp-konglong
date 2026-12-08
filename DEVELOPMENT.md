@@ -35,7 +35,9 @@ python scripts/build_android.py --abi arm64-v8a --abi armeabi-v7a
 产物在 `dist/android`、`dist/windows`，以 `guoapp-` 开头。
 
 - Android 用 `--split-per-abi` 出分架构 APK；默认只编 `arm64-v8a` 与 `armeabi-v7a`，`x86_64`（模拟器）需要额外的引擎产物，真机与电视盒子都用不到。
+- Windows 构建必须放在**纯 ASCII 路径**下（例如 `D:\guoapp-build`）。工程路径带中文时 MSBuild 会把 `.dart_tool` 路径读成乱码，报 `Unable to read file ... app.dill`；用目录连接点（junction）指向中文目录也不行，Flutter 会还原成真实路径。
 - Windows 构建会从 GitHub Releases 取 `mpv-dev-x86_64-*.7z` 与 `ANGLE-v1.0.1.7z` 并校验 SHA-256，已下载的压缩包留在 `build/windows/x64/`，可复用；`FFMPEGKIT_LOCAL_DIR` 指向本机 FFmpegKit 预编译目录可省去下载。
+- 出 Windows 便携包前清掉 `build\windows\x64\runner\Release\userdata`：那是本机运行留下的设置、下载与缓存，打包脚本会把它一起压进 zip。
 - 本机 Android 签名读 `android/key.properties`（不入库），没有时用 debug 签名。
 
 其他脚本：`generate_brand_assets.py` 从 `scripts/brand_icon.svg` 生成各平台图标；`clear_app_data.py`、`clear_catalog_cache.py` 清理 Windows 上的应用数据与剧库缓存；`publish_source.py` 生成并签发站源模块更新包（见[站源模块](#站源模块)）。
