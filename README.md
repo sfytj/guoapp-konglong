@@ -7,7 +7,7 @@
 Android / Windows 短剧客户端 · Flutter 界面 + Go 原生核心
 
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-2F8C64?style=flat-square)
-![Version](https://img.shields.io/badge/version-2.0.8-2F8C64?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.0.9-2F8C64?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL--3.0-2F8C64?style=flat-square)
 
 </div>
