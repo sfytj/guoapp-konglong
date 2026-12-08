@@ -15,6 +15,7 @@ import '../../models.dart';
 import '../../playback_preferences.dart';
 import '../../resource_settings.dart';
 import '../../resource_settings_editor.dart';
+import '../../source_modules.dart';
 import '../../window_on_top.dart';
 import '../app_scope.dart';
 import '../player/danmaku_settings.dart';
@@ -768,7 +769,7 @@ class SettingsSection extends StatelessWidget {
             title: appName,
             value: version.isEmpty ? tr('版本未知') : tr('版本 {0}', [version]),
           ),
-          SettingsTile(title: tr('站源'), value: tr('红果 · 内置')),
+          const _SourceVersionTile(),
           SettingsTile(
             title: tr('站源热更新'),
             subtitle: tr('从 GitHub 获取红果站源的新版本，更新包需签名校验'),
@@ -965,4 +966,61 @@ class _ProxyDialogState extends State<_ProxyDialog> {
       ),
     ],
   );
+}
+
+class _SourceVersionTile extends StatefulWidget {
+  const _SourceVersionTile();
+
+  @override
+  State<_SourceVersionTile> createState() => _SourceVersionTileState();
+}
+
+class _SourceVersionTileState extends State<_SourceVersionTile> {
+  AppRepository? _repository;
+  String _version = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repository = AppScope.of(context).repository;
+    if (identical(repository, _repository)) return;
+    _repository = repository;
+    _load(repository);
+  }
+
+  Future<void> _load(AppRepository repository) async {
+    List<SourceModule> modules;
+    try {
+      modules = await repository.modules();
+    } catch (_) {
+      return;
+    }
+    SourceModule? module;
+    for (final item in modules) {
+      if (item.id == 'hongguo') {
+        module = item;
+        break;
+      }
+    }
+    if (module == null) {
+      for (final item in modules) {
+        if (item.installed) {
+          module = item;
+          break;
+        }
+      }
+    }
+    module ??= modules.isEmpty ? null : modules.first;
+    final version = (module?.version ?? '').trim();
+    if (!mounted || version == _version) return;
+    setState(() => _version = version);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _version.isEmpty
+        ? tr('红果 · 内置')
+        : tr('红果 · 内置 {0}', [_version]);
+    return SettingsTile(title: tr('站源'), value: value);
+  }
 }
