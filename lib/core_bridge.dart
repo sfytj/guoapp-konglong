@@ -165,6 +165,29 @@ class CoverAsset {
   final Uint8List? bytes;
 }
 
+class SourceUpdateResult {
+  const SourceUpdateResult({
+    this.updated = false,
+    this.checked = false,
+    this.version = '',
+    this.current = '',
+    this.error = '',
+  });
+  factory SourceUpdateResult.fromJson(Map<String, dynamic> json) =>
+      SourceUpdateResult(
+        updated: json['updated'] == true,
+        checked: json['checked'] == true,
+        version: (json['version'] as String? ?? '').trim(),
+        current: (json['current'] as String? ?? '').trim(),
+        error: (json['error'] as String? ?? '').trim(),
+      );
+  final bool updated;
+  final bool checked;
+  final String version;
+  final String current;
+  final String error;
+}
+
 abstract class AppRepository {
   Future<void> syncIncognito(String mode, {bool clear = false}) async {}
   Future<void> resetNetwork() async {}
@@ -255,7 +278,8 @@ abstract class AppRepository {
       throw AppFailure(tr('当前环境不支持安装模块'));
   Future<void> uninstallModule(String id) async =>
       throw AppFailure(tr('当前环境不支持卸载模块'));
-  Future<bool> updateBundledModules() async => false;
+  Future<SourceUpdateResult> updateBundledModules() async =>
+      const SourceUpdateResult();
   Map<String, int> missingSourceDownloads() => const {};
   Future<List<String>> suggestions(String source, String query) async =>
       const [];
@@ -1157,13 +1181,11 @@ class NativeRepository extends AppRepository {
   }
 
   @override
-  Future<bool> updateBundledModules() async {
+  Future<SourceUpdateResult> updateBundledModules() async {
     final result = await _call({'action': 'updateBundledModules'});
-    if (result['updated'] == true) {
-      _installSources(result['sources']);
-      return true;
-    }
-    return false;
+    final update = SourceUpdateResult.fromJson(result);
+    if (update.updated) _installSources(result['sources']);
+    return update;
   }
 
   @override

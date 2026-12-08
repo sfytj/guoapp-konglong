@@ -31,6 +31,8 @@ import 'player_bindings_settings.dart';
 import 'storage_view.dart';
 import 'webdav_card.dart';
 
+final ValueNotifier<int> _sourceReloadTick = ValueNotifier<int>(0);
+
 enum SettingsGroup {
   appearance('外观', Icons.palette_outlined),
   playback('播放', Icons.play_arrow_rounded),
@@ -741,16 +743,11 @@ class SettingsSection extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(tr('正在检查站源更新…'))));
     try {
-      final updated = await repository.updateBundledModules();
+      final result = await repository.updateBundledModules();
       messenger.hideCurrentSnackBar();
+      if (result.updated) _sourceReloadTick.value++;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            updated
-                ? tr('站源已更新，返回首页即可使用')
-                : tr('没有新版本，或暂时无法连接更新服务器'),
-          ),
-        ),
+        SnackBar(content: Text(_sourceUpdateMessage(result))),
       );
     } catch (failure) {
       messenger.hideCurrentSnackBar();
@@ -758,6 +755,27 @@ class SettingsSection extends StatelessWidget {
         SnackBar(content: Text(tr('检查站源更新失败：{0}', ['$failure']))),
       );
     }
+  }
+
+  String _sourceUpdateMessage(SourceUpdateResult result) {
+    if (result.updated) {
+      return result.current.isEmpty
+          ? tr('站源已更新到 {0}，返回首页即可使用', [result.version])
+          : tr('站源已从 {0} 更新到 {1}，返回首页即可使用', [
+              result.current,
+              result.version,
+            ]);
+    }
+    if (result.error.isNotEmpty) {
+      return tr('检查站源更新失败：{0}', [result.error]);
+    }
+    if (result.checked) {
+      final version = result.current.isNotEmpty ? result.current : result.version;
+      return version.isEmpty
+          ? tr('站源已是最新版本')
+          : tr('站源已是最新版本 {0}', [version]);
+    }
+    return tr('无法连接更新服务器，请检查网络后重试');
   }
 
   List<Widget> _about(BuildContext context) {
@@ -980,6 +998,23 @@ class _SourceVersionTileState extends State<_SourceVersionTile> {
   String _version = '';
 
   @override
+  void initState() {
+    super.initState();
+    _sourceReloadTick.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    _sourceReloadTick.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() {
+    final repository = _repository;
+    if (repository != null) _load(repository);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final repository = AppScope.of(context).repository;
@@ -1018,9 +1053,7 @@ class _SourceVersionTileState extends State<_SourceVersionTile> {
 
   @override
   Widget build(BuildContext context) {
-    final value = _version.isEmpty
-        ? tr('红果 · 内置')
-        : tr('红果 · 内置 {0}', [_version]);
+    final value = _version.isEmpty ? tr('红果 · 内置') : tr('红果 {0}', [_version]);
     return SettingsTile(title: tr('站源'), value: value);
   }
 }

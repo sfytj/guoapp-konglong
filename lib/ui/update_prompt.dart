@@ -25,7 +25,11 @@ void startBackgroundStartupTasks(BuildContext context, LocalStore store) {
   if (_backgroundStarted) return;
   _backgroundStarted = true;
   final repository = AppScope.of(context).repository;
-  unawaited(repository.updateBundledModules().catchError((_) => false));
+  unawaited(
+    repository.updateBundledModules().catchError(
+      (_) => const SourceUpdateResult(),
+    ),
+  );
 }
 
 Future<void> runStartupChecks(

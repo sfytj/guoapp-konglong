@@ -44,8 +44,11 @@ type managedModuleRelease struct {
 
 type managedModuleUpdateResult struct {
 	Updated bool               `json:"updated"`
+	Checked bool               `json:"checked,omitempty"`
 	ID      string             `json:"id,omitempty"`
 	Version string             `json:"version,omitempty"`
+	Current string             `json:"current,omitempty"`
+	Error   string             `json:"error,omitempty"`
 	Sources []nativeSourceInfo `json:"sources,omitempty"`
 }
 
@@ -154,7 +157,7 @@ func (engine *nativeEngine) updateBundledModules(ctx context.Context) (managedMo
 	publicKey, err := managedModulePublicKey()
 	if err != nil {
 		engine.recordManagedModuleUpdate("warn", "", err.Error())
-		return managedModuleUpdateResult{}, nil
+		return managedModuleUpdateResult{Error: err.Error()}, nil
 	}
 	bundled, _ := readBundledModules()
 	if len(bundled) == 0 {
@@ -162,7 +165,8 @@ func (engine *nativeEngine) updateBundledModules(ctx context.Context) (managedMo
 	}
 	d := engine.downloader
 	removed := d.removedBundledModules()
-	var updated managedModuleUpdateResult
+	var result managedModuleUpdateResult
+	var failure error
 	for id := range bundled {
 		if removed[id] {
 			continue
@@ -171,17 +175,48 @@ func (engine *nativeEngine) updateBundledModules(ctx context.Context) (managedMo
 		if err != nil {
 			continue
 		}
-		version, changed := engine.updateManagedModule(ctx, servers, publicKey, id, installed.manifest.Version)
-		if changed {
-			updated = managedModuleUpdateResult{
-				Updated: true,
-				ID:      id,
-				Version: version,
-				Sources: engine.sourceList(),
+		status := engine.updateManagedModule(ctx, servers, publicKey, id, installed.manifest.Version)
+		if status.err != nil {
+			if failure == nil {
+				failure = status.err
+			}
+			if !status.checked {
+				continue
+			}
+		}
+		if !status.checked {
+			continue
+		}
+		result.Checked = true
+		result.ID = id
+		if status.changed {
+			result.Updated = true
+			result.Version = status.version
+			result.Current = installed.manifest.Version
+			result.Sources = engine.sourceList()
+			result.Error = ""
+			continue
+		}
+		if result.Current == "" {
+			result.Current = installed.manifest.Version
+		}
+		if status.version != "" {
+			if result.Version == "" || newerModuleVersion(status.version, result.Version) {
+				result.Version = status.version
 			}
 		}
 	}
-	return updated, nil
+	if !result.Updated && failure != nil {
+		result.Error = failure.Error()
+	}
+	return result, nil
+}
+
+type managedModuleUpdateStatus struct {
+	version string
+	changed bool
+	checked bool
+	err     error
 }
 
 func (engine *nativeEngine) updateManagedModule(
@@ -189,63 +224,66 @@ func (engine *nativeEngine) updateManagedModule(
 	servers []string,
 	publicKey ed25519.PublicKey,
 	id, installedVersion string,
-) (string, bool) {
+) managedModuleUpdateStatus {
 	release, selectedAPI, found, mirror, err := engine.fetchManagedModuleRelease(ctx, servers, id)
 	if err != nil {
 		engine.recordManagedModuleUpdate("warn", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{err: err}
 	}
-	if !found || !newerModuleVersion(release.Version, installedVersion) {
-		return "", false
+	if !found {
+		return managedModuleUpdateStatus{checked: true}
+	}
+	if !newerModuleVersion(release.Version, installedVersion) {
+		return managedModuleUpdateStatus{checked: true, version: release.Version}
 	}
 	raw, err := engine.fetchManagedModulePackage(ctx, servers, mirror, id, release, publicKey)
 	if err != nil {
 		engine.recordManagedModuleUpdate("error", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	manifest, code, err := modulePackageFiles(raw)
 	if err != nil {
 		engine.recordManagedModuleUpdate("error", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	module, err := parseModule(manifest, code)
 	if err != nil {
 		engine.recordManagedModuleUpdate("error", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	if module.manifest.ID != id {
 		engine.recordManagedModuleUpdate("error", id, fmt.Sprintf("云更新包标识不符：%s", module.manifest.ID))
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	if module.manifest.API != selectedAPI {
 		engine.recordManagedModuleUpdate("error", id, fmt.Sprintf("云更新包接口版本与槽位不一致：%d != %d", module.manifest.API, selectedAPI))
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	if module.manifest.Version != release.Version {
 		engine.recordManagedModuleUpdate("error", id, fmt.Sprintf("云更新包版本与清单不一致：%s != %s", module.manifest.Version, release.Version))
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	d := engine.downloader
 	loadedModules.Lock()
 	defer loadedModules.Unlock()
 	if d.removedBundledModules()[id] {
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	current, err := readModule(filepath.Join(d.moduleRoot(), id))
 	if err != nil || !newerModuleVersion(module.manifest.Version, current.manifest.Version) {
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	if err := moduleConflict(module.manifest); err != nil {
 		engine.recordManagedModuleUpdate("error", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	if err := d.writeModuleLocked(id, manifest, code); err != nil {
 		engine.recordManagedModuleUpdate("error", id, err.Error())
-		return "", false
+		return managedModuleUpdateStatus{checked: true, version: release.Version, err: err}
 	}
 	d.replaceModuleLocked(module)
 	engine.recordManagedModuleUpdate("info", id, fmt.Sprintf("云更新成功：%s -> %s", current.manifest.Version, module.manifest.Version))
-	return module.manifest.Version, true
+	return managedModuleUpdateStatus{checked: true, changed: true, version: module.manifest.Version}
 }
 
 func (engine *nativeEngine) fetchManagedModuleRelease(
