@@ -1,8 +1,6 @@
 name: Nightly pre-release packages
 
 on:
-  schedule:
-    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       force:
