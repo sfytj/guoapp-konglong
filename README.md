@@ -10,6 +10,12 @@ Android / Windows 短剧客户端 · Flutter 界面 + Go 原生核心
 ![Version](https://img.shields.io/badge/version-2.0.10-2F8C64?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL--3.0-2F8C64?style=flat-square)
 
+<p align="center">
+  <a href="https://github.com/sfytj/hongguo-konglong/releases/latest">
+    <img src="https://img.shields.io/badge/下载最新版本-2F8C64?style=for-the-badge" alt="下载最新版本">
+  </a>
+</p>
+
 </div>
 
 ## 简介
@@ -43,10 +49,14 @@ Android / Windows 短剧客户端 · Flutter 界面 + Go 原生核心
 
 ## 平台支持
 
+> **下载**：[最新 Release](https://github.com/sfytj/hongguo-konglong/releases/latest) · [全部版本](https://github.com/sfytj/hongguo-konglong/releases)
+
 | 平台 | 要求 | 产物 |
 | --- | --- | --- |
 | Android | 7.0（API 24）及以上 | arm64-v8a、armeabi-v7a 分架构 APK；同一份 APK 带 Leanback 启动项，可直接装电视盒子 |
-| Windows | Windows 10 / 11 x64 | 便携版 ZIP，解压后运行 `guoapp.exe`，需保留同目录的 `data` 与 DLL |
+| Windows | Windows 10 / 11 x64 | 便携版 ZIP，解压后运行 `guoapp.exe`，需保留同目录的 `data` 与 DLL；另有安装版 exe |
+
+Android 不确定架构就装 `arm64-v8a`，装不上再换 `armeabi-v7a`；Windows 便携版解压后即可使用，设置、记录与默认下载都保存在程序旁的 `userdata`，升级时把这个目录复制过去。
 
 ## 从源码构建
 
